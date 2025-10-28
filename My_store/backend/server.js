@@ -8,6 +8,7 @@ import "./config/firebaseAdmin.js"; // init firebase admin
 import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -18,12 +19,13 @@ app.use(express.json());
 
 app.get("/", (req, res) => res.send("🛍️ MyStore API is running"));
 
-// Register routes
+
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/users", userRoutes);
 
-// Error handler
+
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: "Internal Server Error" });

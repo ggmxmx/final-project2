@@ -10,25 +10,44 @@ import { useNavigate, Link } from "react-router-dom";
 const Signup = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState(""); // Add displayName state
   const navigate = useNavigate();
   const googleProvider = new GoogleAuthProvider();
 
-  // 🔹 Handle normal email/password signup
-  const handleSignup = async (e) => {
-    e.preventDefault();
+
+  const handleSignup = async (e) => { // Accept event object
+    e.preventDefault(); // Prevent default form submission
+
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      navigate("/"); // redirect to home
-    } catch (err) {
-      alert(err.message);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      const token = await user.getIdToken();
+
+      await fetch("http://localhost:4000/api/users/signup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: displayName, // Use the displayName from state
+          email: user.email,
+        }),
+      });
+
+      console.log("User saved to MongoDB!");
+      navigate("/"); // Navigate after successful signup and backend save
+    } catch (error) {
+      console.error("Signup failed:", error);
+      alert("Signup failed: " + error.message); // Provide user feedback
     }
   };
 
-  // 🔹 Handle Google signup/login
   const handleGoogleSignup = async () => {
     try {
       await signInWithPopup(auth, googleProvider);
-      navigate("/"); // Firebase auto-creates account if new user
+      navigate("/"); 
     } catch (err) {
       console.error(err);
       alert("Google sign-in failed: " + err.message);
@@ -50,6 +69,21 @@ const Signup = () => {
 
       {/* Email / Password signup */}
       <form onSubmit={handleSignup} style={{ marginTop: "1rem" }}>
+        <input
+          type="text"
+          placeholder="Name"
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+          required
+          style={{
+            display: "block",
+            width: "100%",
+            margin: "1rem 0",
+            padding: "0.5rem",
+            borderRadius: "4px",
+            border: "1px solid #ccc",
+          }}
+        />
         <input
           type="email"
           placeholder="Email"

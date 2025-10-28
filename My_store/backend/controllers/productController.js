@@ -1,8 +1,16 @@
 import Product from "../models/Product.js";
 
 export const getProducts = async (req, res) => {
-  const products = await Product.find().sort({ createdAt: -1 });
-  res.json(products);
+  try {
+    const products = await Product.find().sort({ createdAt: -1 });
+    res.json(products);
+    console.log("ass");
+    
+    console.log("Fetched products:", products);
+  } catch (error) {
+    console.error("Error fetching products:", error);
+    res.status(500).json({ message: "Error fetching products" });
+  }
 };
 
 export const getProductById = async (req, res) => {

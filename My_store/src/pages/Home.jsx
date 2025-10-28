@@ -1,22 +1,29 @@
 import React from "react";
 import ProductCard from "../components/ProductCard";
+import axios from "axios";
 
-const products = [
-  { id: 1, name: "Red Shirt", price: 25, image: "https://via.placeholder.com/200" },
-  { id: 2, name: "Blue Jeans", price: 40, image: "https://via.placeholder.com/200" },
-  { id: 3, name: "Sneakers", price: 60, image: "https://via.placeholder.com/200" },
-];
+
 
 const Home = () => {
+  let products = []
+  async function fetchProducts() {
+  const response = await axios.get("http://localhost:4000/api/products");
+  products = response.data;
+  console.log(products);
+
+}
+
+  fetchProducts();
+  
   return (
     <div style={{
       display: "grid",
       gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
       gap: "1rem",
     }}>
-      {products.map((p) => (
+      {/* {products.map((p) => (
         <ProductCard key={p.id} product={p} />
-      ))}
+      ))} */}
     </div>
   );
 };
