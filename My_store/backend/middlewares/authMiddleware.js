@@ -1,25 +1,21 @@
 import admin from "../config/firebaseAdmin.js";
 import User from "../models/User.js";
 
-// Verify Firebase token
-export const authenticate = async (req, res, next) => {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+export const verifyToken = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "No token provided" });
+  }
 
-  if (!token) return res.status(401).json({ error: "Missing token" });
-
+  const token = authHeader.split(" ")[1];
   try {
     const decoded = await admin.auth().verifyIdToken(token);
-    req.user = { uid: decoded.uid, email: decoded.email };
+    const user = await User.findOne({ email: decoded.email });
+    if (!user) return res.status(404).json({ message: "User not found" });
 
-    // Load or create user in MongoDB
-    let userDoc = await User.findOne({ uid: decoded.uid });
-    if (!userDoc) userDoc = await User.create({ uid: decoded.uid, email: decoded.email });
-
-    req.currentUser = userDoc;
+    req.user = user;
     next();
-  } catch (err) {
-    console.error("Token verification failed:", err);
-    res.status(401).json({ error: "Invalid or expired token" });
+  } catch (error) {
+    res.status(403).json({ message: "Invalid or expired token" });
   }
 };

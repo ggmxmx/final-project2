@@ -28,7 +28,7 @@ const Home = () => {
       }}
     >
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} /> 
+        <ProductCard product={p} price={p.price} /> 
       ))}
     </div>
   );

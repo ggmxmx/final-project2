@@ -1,35 +1,31 @@
 import express from "express";
+import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
-import dotenv from "dotenv";
-import "./config/db.js"; // connect to Mongo
-import "./config/firebaseAdmin.js"; // init firebase admin
-
+import mongoose from "mongoose";
 import productRoutes from "./routes/productRoutes.js";
-import orderRoutes from "./routes/orderRoutes.js";
-import adminRoutes from "./routes/adminRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 
 dotenv.config();
 const app = express();
 
+app.use(express.json());
 app.use(cors());
 app.use(helmet());
-app.use(express.json());
 
-app.get("/", (req, res) => res.send("🛍️ MyStore API is running"));
-
+// Connect to DB
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log("✅ MongoDB connected"))
+  .catch((err) => console.error("❌ MongoDB error:", err));
 
 app.use("/api/products", productRoutes);
-app.use("/api/orders", orderRoutes);
-app.use("/api/admin", adminRoutes);
 app.use("/api/users", userRoutes);
 
 
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ error: "Internal Server Error" });
-});
+app.get("/", (req, res) => res.send("API is running..."));
 
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+app.listen(process.env.PORT || 4000, () => {
+  console.log("MONGO_URI:", process.env.MONGO_URI);
+
+  console.log(`🚀 Server running on port ${process.env.PORT || 4000}`);
+});

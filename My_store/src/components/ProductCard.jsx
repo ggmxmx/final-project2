@@ -7,19 +7,13 @@ const ProductCard = ({ product }) => {
   return (
     <div
       onClick={() => navigate(`/product/${product.id}`)}
-      style={{
-        border: "1px solid #ccc",
-        borderRadius: "10px",
-        padding: "1rem",
-        cursor: "pointer",
-        transition: "transform 0.2s",
-      }}
+      className="product-card"
       onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.03)")}
       onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
     >
-      <img src={product.image} alt={product.name} style={{ width: "100%" }} />
-      <h3>{product.name}</h3>
-      <p>${product.price}</p>
+      <img src={product.image} alt={product.title} style={{ width: "100%" }} />
+      <h3>{product.title}</h3>
+      <p>{product.price}</p>
     </div>
   );
 };

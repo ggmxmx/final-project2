@@ -5,49 +5,60 @@ import {
   GoogleAuthProvider,
 } from "firebase/auth";
 import { auth } from "../firebase";
+import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
 
 const Signup = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState(""); // Add displayName state
+  const [displayName, setDisplayName] = useState("");
   const navigate = useNavigate();
   const googleProvider = new GoogleAuthProvider();
 
-
-  const handleSignup = async (e) => { // Accept event object
-    e.preventDefault(); // Prevent default form submission
+  const handleSignup = async (e) => {
+    e.preventDefault();
 
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      // 1️⃣ Create user in Firebase
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
       const user = userCredential.user;
 
+      // 2️⃣ Get Firebase ID token
       const token = await user.getIdToken();
 
-      await fetch("http://localhost:4000/api/users/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: displayName, // Use the displayName from state
-          email: user.email,
-        }),
-      });
+      // 3️⃣ Save user in MongoDB
+      await axios.post(
+        "http://localhost:4000/api/users/signup",
+        { name: displayName, email: user.email },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
 
-      console.log("User saved to MongoDB!");
-      navigate("/"); // Navigate after successful signup and backend save
+      alert("Signup successful! User saved in MongoDB.");
+      navigate("/");
     } catch (error) {
       console.error("Signup failed:", error);
-      alert("Signup failed: " + error.message); // Provide user feedback
+      alert("Signup failed: " + (error.response?.data?.message || error.message));
     }
   };
 
   const handleGoogleSignup = async () => {
     try {
-      await signInWithPopup(auth, googleProvider);
-      navigate("/"); 
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+      const token = await user.getIdToken();
+
+      await axios.post(
+        "http://localhost:4000/api/users/signup",
+        { name: user.displayName, email: user.email },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      alert("Google signup successful!");
+      navigate("/");
     } catch (err) {
       console.error(err);
       alert("Google sign-in failed: " + err.message);
@@ -67,7 +78,6 @@ const Signup = () => {
     >
       <h2 style={{ textAlign: "center" }}>Create Account</h2>
 
-      {/* Email / Password signup */}
       <form onSubmit={handleSignup} style={{ marginTop: "1rem" }}>
         <input
           type="text"
@@ -130,12 +140,8 @@ const Signup = () => {
         </button>
       </form>
 
-      {/* OR divider */}
-      <div style={{ textAlign: "center", margin: "1rem 0", color: "#666" }}>
-        — or —
-      </div>
+      <div style={{ textAlign: "center", margin: "1rem 0", color: "#666" }}>— or —</div>
 
-      {/* Google signup/login */}
       <button
         onClick={handleGoogleSignup}
         style={{
