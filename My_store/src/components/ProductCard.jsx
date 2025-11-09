@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 const ProductCard = ({ product }) => {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ const ProductCard = ({ product }) => {
       <img src={product.image} alt={product.title} style={{ width: "100%" }} />
       <h3>{product.title}</h3>
       <p>{product.price}</p>
+
     </div>
   );
 };

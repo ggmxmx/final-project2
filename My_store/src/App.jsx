@@ -12,38 +12,12 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { auth } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
-import axios from "axios";
+
+import { useAuth } from "./context/AuthContext.jsx";
 
 const App = () => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser) {
-        const token = await currentUser.getIdToken();
-
-        try {
-          const res = await axios.get("http://localhost:4000/api/users/role", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-
-          setUser({
-            ...currentUser,
-            role: res.data.role, // 👈 set real role from backend
-          });
-        } catch (err) {
-          console.error("Error fetching role:", err);
-          setUser({ ...currentUser, role: "user" });
-        }
-      } else {
-        setUser(null);
-      }
-      setLoading(false);
-    });
-  }, []);
-
-  if (loading) return <p>Loading...</p>;
+  const {user, role} = useAuth()
 
   return (
     <div style={{ marginTop: "150px" }}>
@@ -61,8 +35,8 @@ const App = () => {
           {/* ✅ Admin-only route */}
           <Route
             path="/admin"
-            element={
-              <ProtectedRoute user={user} requiredRole="admin">
+            element={ 
+              <ProtectedRoute user={user} role={role} allowedRoles={["admin"]}>
                 <AdminDashboard />
               </ProtectedRoute>
             }
