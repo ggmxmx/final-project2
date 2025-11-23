@@ -1,133 +1,366 @@
 import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import axios from "axios";
 import { auth } from "../firebase";
 
 const AdminDashboard = () => {
   const [products, setProducts] = useState([]);
-  const [form, setForm] = useState({ name: "", price: "", image: "", description: "" });
-  const [editing, setEditing] = useState(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    price: "",
+    imageUrl: "",
+    category: "",
+    stock: "",
+  });
+  const [editingId, setEditingId] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const fetchProducts = async () => {
-    const res = await fetch("http://localhost:4000/api/products");
-    const data = await res.json();
-    setProducts(data);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const token = await auth.currentUser.getIdToken();
-    const method = editing ? "PUT" : "POST";
-    const url = editing
-      ? `http://localhost:4000/api/products/${editing}`
-      : "http://localhost:4000/api/products";
-
-    await fetch(url, {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(form),
-    });
-
-    setForm({ name: "", price: "", image: "", description: "" });
-    setEditing(null);
-    fetchProducts();
-  };
-
-  const handleDelete = async (id) => {
-    const token = await auth.currentUser.getIdToken();
-    await fetch(`http://localhost:4000/api/products/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    fetchProducts();
-  };
-
+  // Fetch products on mount
   useEffect(() => {
     fetchProducts();
   }, []);
 
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="max-w-5xl mx-auto mt-12 p-8 bg-white border border-gray-200 rounded-3xl shadow-lg"
-    >
-      <h1 className="text-3xl font-bold mb-6 text-gray-800 text-center">Admin Dashboard</h1>
+  const fetchProducts = async () => {
+    try {
+      const response = await axios.get("http://localhost:4000/api/products");
+      setProducts(response.data);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    }
+  };
 
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        <input
-          type="text"
-          placeholder="Product name"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="border border-gray-300 rounded-xl p-2"
-          required
-        />
-        <input
-          type="number"
-          placeholder="Price"
-          value={form.price}
-          onChange={(e) => setForm({ ...form, price: e.target.value })}
-          className="border border-gray-300 rounded-xl p-2"
-          required
-        />
-        <input
-          type="text"
-          placeholder="Image URL"
-          value={form.image}
-          onChange={(e) => setForm({ ...form, image: e.target.value })}
-          className="border border-gray-300 rounded-xl p-2 md:col-span-2"
-        />
-        <textarea
-          placeholder="Description"
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="border border-gray-300 rounded-xl p-2 md:col-span-2"
-        />
-        <button
-          type="submit"
-          className="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl transition-all"
-        >
-          {editing ? "Update Product" : "Add Product"}
-        </button>
-      </form>
+  const getAuthToken = async () => {
+    const user = auth.currentUser;
+    if (!user) throw new Error("No user logged in");
+    return await user.getIdToken();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const token = await getAuthToken();
+      
+      if (editingId) {
+        // Update existing product
+        await axios.put(
+          `http://localhost:4000/api/products/${editingId}`,
+          formData,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        alert("Product updated successfully!");
+      } else {
+        // Create new product
+        await axios.post(
+          "http://localhost:4000/api/products",
+          formData,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        alert("Product created successfully!");
+      }
+
+      // Reset form and refresh products
+      setFormData({
+        name: "",
+        description: "",
+        price: "",
+        imageUrl: "",
+        category: "",
+        stock: "",
+      });
+      setEditingId(null);
+      fetchProducts();
+    } catch (error) {
+      console.error("Error creating/updating product:", error);
+      alert("Error: " + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEdit = (product) => {
+    setFormData({
+      name: product.name,
+      description: product.description,
+      price: product.price,
+      imageUrl: product.imageUrl || "",
+      category: product.category || "",
+      stock: product.stock || "",
+    });
+    setEditingId(product._id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this product?")) {
+      return;
+    }
+
+    try {
+      const token = await getAuthToken();
+      
+      await axios.delete(`http://localhost:4000/api/products/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      
+      alert("Product deleted successfully!");
+      fetchProducts();
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      alert("Error deleting product: " + (error.response?.data?.message || error.message));
+    }
+  };
+
+  const handleCancel = () => {
+    setFormData({
+      name: "",
+      description: "",
+      price: "",
+      imageUrl: "",
+      category: "",
+      stock: "",
+    });
+    setEditingId(null);
+  };
+
+  return (
+    <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "2rem" }}>
+      <h1 style={{ textAlign: "center", marginBottom: "2rem" }}>Admin Dashboard</h1>
+
+      {/* Product Form */}
+      <div
+        style={{
+          backgroundColor: "#f5f5f5",
+          padding: "2rem",
+          borderRadius: "8px",
+          marginBottom: "3rem",
+          border: "2px solid #ddd",
+        }}
+      >
+        <h2>{editingId ? "Edit Product" : "Add New Product"}</h2>
+        <form onSubmit={handleSubmit}>
+          <input
+            type="text"
+            placeholder="Product Name"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            required
+            disabled={loading}
+            style={{
+              display: "block",
+              width: "100%",
+              margin: "1rem 0",
+              padding: "0.75rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+            }}
+          />
+          <textarea
+            placeholder="Description"
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            required
+            disabled={loading}
+            rows="4"
+            style={{
+              display: "block",
+              width: "100%",
+              margin: "1rem 0",
+              padding: "0.75rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+            }}
+          />
+          <input
+            type="number"
+            placeholder="Price"
+            value={formData.price}
+            onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+            required
+            disabled={loading}
+            step="0.01"
+            style={{
+              display: "block",
+              width: "100%",
+              margin: "1rem 0",
+              padding: "0.75rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+            }}
+          />
+          <input
+            type="text"
+            placeholder="Image URL"
+            value={formData.imageUrl}
+            onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+            disabled={loading}
+            style={{
+              display: "block",
+              width: "100%",
+              margin: "1rem 0",
+              padding: "0.75rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+            }}
+          />
+          <input
+            type="text"
+            placeholder="Category"
+            value={formData.category}
+            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+            disabled={loading}
+            style={{
+              display: "block",
+              width: "100%",
+              margin: "1rem 0",
+              padding: "0.75rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+            }}
+          />
+          <input
+            type="number"
+            placeholder="Stock"
+            value={formData.stock}
+            onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+            disabled={loading}
+            style={{
+              display: "block",
+              width: "100%",
+              margin: "1rem 0",
+              padding: "0.75rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+            }}
+          />
+          <div style={{ display: "flex", gap: "1rem" }}>
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                flex: 1,
+                backgroundColor: loading ? "#666" : "#28a745",
+                color: "#fff",
+                border: "none",
+                padding: "0.75rem",
+                borderRadius: "4px",
+                cursor: loading ? "not-allowed" : "pointer",
+                fontWeight: "bold",
+              }}
+            >
+              {loading ? "Processing..." : editingId ? "Update Product" : "Add Product"}
+            </button>
+            {editingId && (
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={loading}
+                style={{
+                  flex: 1,
+                  backgroundColor: "#6c757d",
+                  color: "#fff",
+                  border: "none",
+                  padding: "0.75rem",
+                  borderRadius: "4px",
+                  cursor: loading ? "not-allowed" : "pointer",
+                  fontWeight: "bold",
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
 
       {/* Products List */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {products.map((p) => (
-          <div
-            key={p._id}
-            className="border border-gray-200 rounded-2xl shadow-sm p-4 flex flex-col"
-          >
-            <img
-              src={p.image || "https://placehold.co/200x200"}
-              alt={p.name}
-              className="rounded-xl mb-3"
-            />
-            <h3 className="text-xl font-semibold text-gray-800">{p.name}</h3>
-            <p className="text-gray-500">${p.price}</p>
-            <p className="text-sm text-gray-400 mt-2 flex-grow">{p.description}</p>
-            <div className="flex justify-between mt-4">
-              <button
-                onClick={() => setForm(p) || setEditing(p._id)}
-                className="text-blue-500 border border-blue-400 rounded-xl px-3 py-1 hover:bg-blue-50"
+      <div>
+        <h2 style={{ marginBottom: "1rem" }}>Products List ({products.length})</h2>
+        {products.length === 0 ? (
+          <p style={{ textAlign: "center", color: "#666", padding: "2rem" }}>
+            No products yet. Add your first product above!
+          </p>
+        ) : (
+          <div style={{ display: "grid", gap: "1rem" }}>
+            {products.map((product) => (
+              <div
+                key={product._id}
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  padding: "1.5rem",
+                  border: "2px solid #ddd",
+                  borderRadius: "8px",
+                  backgroundColor: "#fff",
+                }}
               >
-                Edit
-              </button>
-              <button
-                onClick={() => handleDelete(p._id)}
-                className="text-red-500 border border-red-400 rounded-xl px-3 py-1 hover:bg-red-50"
-              >
-                Delete
-              </button>
-            </div>
+                {product.imageUrl && (
+                  <img
+                    src={product.imageUrl}
+                    alt={product.name}
+                    style={{
+                      width: "150px",
+                      height: "150px",
+                      objectFit: "cover",
+                      borderRadius: "4px",
+                      border: "1px solid #ddd",
+                    }}
+                  />
+                )}
+                <div style={{ flex: 1 }}>
+                  <h3 style={{ margin: "0 0 0.5rem 0" }}>{product.name}</h3>
+                  <p style={{ color: "#666", margin: "0.5rem 0" }}>
+                    {product.description}
+                  </p>
+                  <p style={{ margin: "0.5rem 0" }}>
+                    <strong>Price:</strong> ${product.price}
+                  </p>
+                  {product.category && (
+                    <p style={{ margin: "0.5rem 0" }}>
+                      <strong>Category:</strong> {product.category}
+                    </p>
+                  )}
+                  {product.stock !== undefined && (
+                    <p style={{ margin: "0.5rem 0" }}>
+                      <strong>Stock:</strong> {product.stock}
+                    </p>
+                  )}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                  <button
+                    onClick={() => handleEdit(product)}
+                    style={{
+                      backgroundColor: "#007bff",
+                      color: "#fff",
+                      border: "none",
+                      padding: "0.5rem 1rem",
+                      borderRadius: "4px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(product._id)}
+                    style={{
+                      backgroundColor: "#dc3545",
+                      color: "#fff",
+                      border: "none",
+                      padding: "0.5rem 1rem",
+                      borderRadius: "4px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
-    </motion.div>
+    </div>
   );
 };
 

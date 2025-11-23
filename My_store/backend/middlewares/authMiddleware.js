@@ -1,21 +1,28 @@
-import admin from "../config/firebaseAdmin.js";
-import User from "../models/User.js";
+// backend/middlewares/authMiddleware.js
+import admin from "firebase-admin";
 
-export const verifyToken = async (req, res, next) => {
+// Middleware to verify Firebase token
+export const verifyFirebaseToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "No token provided" });
+    return res.status(401).json({ message: "Unauthorized: No token" });
   }
 
   const token = authHeader.split(" ")[1];
   try {
-    const decoded = await admin.auth().verifyIdToken(token);
-    const user = await User.findOne({ email: decoded.email });
-    if (!user) return res.status(404).json({ message: "User not found" });
-
-    req.user = user;
+    const decodedToken = await admin.auth().verifyIdToken(token);
+    req.user = decodedToken;
     next();
-  } catch (error) {
-    res.status(403).json({ message: "Invalid or expired token" });
+  } catch (err) {
+    console.error("Token verification failed:", err);
+    res.status(401).json({ message: "Unauthorized: Invalid token" });
   }
+};
+
+// Middleware to check if user is admin
+export const verifyAdminRole = (req, res, next) => {
+  if (!req.user || req.user.role !== "admin") {
+    return res.status(403).json({ message: "Forbidden: Admins only" });
+  }
+  next();
 };
