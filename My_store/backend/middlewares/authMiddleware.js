@@ -1,5 +1,6 @@
 // backend/middlewares/authMiddleware.js
 import admin from "firebase-admin";
+import User from "../models/User.js";
 
 // Middleware to verify Firebase token
 export const verifyFirebaseToken = async (req, res, next) => {
@@ -20,8 +21,9 @@ export const verifyFirebaseToken = async (req, res, next) => {
 };
 
 // Middleware to check if user is admin
-export const verifyAdminRole = (req, res, next) => {
-  if (!req.user || req.user.role !== "admin") {
+export const verifyAdminRole = async (req, res, next) => {
+  const user = await User.findOne({ firebaseUid: req.user.uid });
+  if (!user || user.role !== "admin") {
     return res.status(403).json({ message: "Forbidden: Admins only" });
   }
   next();

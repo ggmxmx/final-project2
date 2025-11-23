@@ -118,19 +118,14 @@ router.post("/signup", async (req, res) => {
 // GET /api/users/role - Get current user's role
 router.get("/role", verifyFirebaseToken, async (req, res) => {
   try {
-    res.json({ 
-      role: req.user.role,
-      user: {
-        name: req.user.name,
-        email: req.user.email,
-        id: req.user._id
-      }
-    });
+    const user = await User.findOne({ firebaseUid: req.user.uid });
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ role: user.role });
   } catch (error) {
-    console.error("Error fetching role:", error);
-    res.status(500).json({ message: "Error fetching role" });
+    res.status(500).json({ message: "Error getting role", error: error.message });
   }
 });
+
 
 // GET /api/users/me - Get current user info
 router.get("/me", verifyFirebaseToken, async (req, res) => {
