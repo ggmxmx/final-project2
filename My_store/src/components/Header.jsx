@@ -32,7 +32,6 @@ const Header = () => {
 
       <nav style={{ display: "flex", gap: "1rem" }}>
         <Link to="/cart" style={{ color: "#fff" }}>Cart</Link>
-        <Link to="/wishlist" style={{ color: "#fff" }}>Wishlist</Link>
         {user ? (
           <>
             <Link to="/profile" style={{ color: "#fff" }}>Profile</Link>

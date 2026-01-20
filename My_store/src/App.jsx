@@ -10,6 +10,8 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import AdminDashboard from "./pages/AdminDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+import OrderPage from "./pages/OrdersPage.jsx";
+
 import { auth } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -31,6 +33,8 @@ const App = () => {
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/orders" element={<OrderPage />} />
+          
 
           {/* ✅ Admin-only route */}
           <Route

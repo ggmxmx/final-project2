@@ -24,7 +24,8 @@ const Home = () => {
       style={{
         display: "grid",
         gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-        gap: "1rem",
+        gap: "3rem",
+        marginRight:"50px"
       }}
     >
       {products.map((p) => (

@@ -13,6 +13,7 @@ export const verifyFirebaseToken = async (req, res, next) => {
   try {
     const decodedToken = await admin.auth().verifyIdToken(token);
     req.user = decodedToken;
+    req.currentUser = decodedToken;  // ADD THIS LINE - your controller expects req.currentUser
     next();
   } catch (err) {
     console.error("Token verification failed:", err);
@@ -26,5 +27,6 @@ export const verifyAdminRole = async (req, res, next) => {
   if (!user || user.role !== "admin") {
     return res.status(403).json({ message: "Forbidden: Admins only" });
   }
+  req.currentUser = { ...req.user, role: user.role };  // Also set role here
   next();
 };

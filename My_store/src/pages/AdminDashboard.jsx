@@ -5,7 +5,7 @@ import { auth } from "../firebase";
 const AdminDashboard = () => {
   const [products, setProducts] = useState([]);
   const [formData, setFormData] = useState({
-    name: "",
+    title: "",
     description: "",
     price: "",
     imageUrl: "",
@@ -62,7 +62,7 @@ const AdminDashboard = () => {
 
       // Reset form and refresh products
       setFormData({
-        name: "",
+        title: "",
         description: "",
         price: "",
         imageUrl: "",
@@ -81,7 +81,7 @@ const AdminDashboard = () => {
 
   const handleEdit = (product) => {
     setFormData({
-      name: product.name,
+      title: product.title,
       description: product.description,
       price: product.price,
       imageUrl: product.imageUrl || "",
@@ -114,7 +114,7 @@ const AdminDashboard = () => {
 
   const handleCancel = () => {
     setFormData({
-      name: "",
+      title: "",
       description: "",
       price: "",
       imageUrl: "",
@@ -126,7 +126,9 @@ const AdminDashboard = () => {
 
   return (
     <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "2rem" }}>
-      <h1 style={{ textAlign: "center", marginBottom: "2rem" }}>Admin Dashboard</h1>
+      <h1 style={{ textAlign: "center", marginBottom: "2rem" }}>Admin Dashboard</h1>\
+
+      <a></a>
 
       {/* Product Form */}
       <div
@@ -143,8 +145,8 @@ const AdminDashboard = () => {
           <input
             type="text"
             placeholder="Product Name"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             required
             disabled={loading}
             style={{
@@ -298,7 +300,7 @@ const AdminDashboard = () => {
                 {product.imageUrl && (
                   <img
                     src={product.imageUrl}
-                    alt={product.name}
+                    alt={product.title}
                     style={{
                       width: "150px",
                       height: "150px",
@@ -309,7 +311,7 @@ const AdminDashboard = () => {
                   />
                 )}
                 <div style={{ flex: 1 }}>
-                  <h3 style={{ margin: "0 0 0.5rem 0" }}>{product.name}</h3>
+                  <h3 style={{ margin: "0 0 0.5rem 0" }}>{product.title}</h3>
                   <p style={{ color: "#666", margin: "0.5rem 0" }}>
                     {product.description}
                   </p>

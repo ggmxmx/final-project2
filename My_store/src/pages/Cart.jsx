@@ -1,19 +1,70 @@
 // src/pages/CartPage.jsx
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { useAuth } from "../context/AuthContext";
+import axios from "axios";
 
 const CartPage = () => {
-  const [cartItems, setCartItems] = useState([
-    { id: 1, name: "Wireless Headphones", price: 99.99, quantity: 1, image: "https://placehold.co/120x120" },
-    { id: 2, name: "Smart Watch", price: 149.49, quantity: 2, image: "https://placehold.co/120x120" },
-  ]);
+  const { user, role } = useAuth();
+  const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cartItems")) || []);
 
-  const handleRemove = (id) => setCartItems(cartItems.filter((item) => item.id !== id));
+  const handleRemove = (id) => {
+    const updated = cartItems.filter((item) => item.id !== id);
+    setCartItems(updated);
+    localStorage.setItem("cartItems", JSON.stringify(updated));
+  }
+
 
   const handleQuantityChange = (id, qty) => {
-    setCartItems(cartItems.map((item) => item.id === id ? { ...item, quantity: qty } : item));
+    setCartItems(cartItems.map((item) => item._id === _id ? { ...item, quantity: qty } : item));
   };
 
+
+ async function handleCheckout() {
+  if (user) { 
+    const token = user.accessToken;
+    
+    // Check the user object
+    console.log("User UID:", user.uid);
+    console.log("Token (first 50 chars):", token?.substring(0, 50));
+    
+    if (!token) {
+      alert("Authentication token not found. Please log in again.");
+      return;
+    }
+    
+    try {
+      const items = cartItems.map(item => ({
+        productId: item._id,
+        title: item.title,
+        quantity: item.quantity
+      }));
+      
+      console.log("Sending items:", items);
+      
+      const response = await axios.post("http://localhost:4000/api/orders", 
+        { items },
+        {
+          headers: {
+            Authorization: `Bearer ${token}` 
+          }
+        }
+      );
+      
+      console.log("Order success:", response.data);
+      
+      setCartItems([]);
+      localStorage.removeItem("cartItems");
+      alert("Order placed successfully! ✅");
+      
+    } catch (error) {
+      console.error("Error response data:", error.response?.data);
+      alert(`Order failed: ${error.response?.data?.error || error.message}`);
+    }
+  } else {
+    alert("Please log in to checkout");
+  }
+}
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
   return (
@@ -38,9 +89,9 @@ const CartPage = () => {
               className="flex items-center justify-between border border-gray-100 rounded-2xl p-4 hover:shadow-sm transition-all"
             >
               <div className="flex items-center gap-4">
-                <img src={item.image} alt={item.name} className="w-20 h-20 object-cover rounded-xl border border-gray-200" />
+                <img src={item.imageUrl} alt={item.title} className="w-20 h-20 object-cover rounded-xl border border-gray-200" />
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-700">{item.name}</h3>
+                  <h3 className="text-lg font-semibold text-gray-700">{item.title}</h3>
                   <p className="text-gray-500">${item.price.toFixed(2)}</p>
                 </div>
               </div>
@@ -68,7 +119,7 @@ const CartPage = () => {
               Subtotal: <span className="text-blue-600">${subtotal.toFixed(2)}</span>
             </p>
             <button
-              onClick={() => alert("Proceeding to checkout...")}
+              onClick={handleCheckout}
               className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-5 rounded-xl font-medium transition-all"
             >
               Checkout

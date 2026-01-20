@@ -1,10 +1,14 @@
+import { title } from "motion/react-client";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 
 export const createOrder = async (req, res) => {
   try {
     const { items } = req.body;
+    console.log( items );
+    
     const productIds = items.map((i) => i.productId);
+    const productTitles = items.map((i) => i.title);
     const products = await Product.find({ _id: { $in: productIds } });
 
     let total = 0;
@@ -13,7 +17,7 @@ export const createOrder = async (req, res) => {
       if (!p) throw new Error("Product not found");
       const qty = Number(i.quantity) || 1;
       total += p.price * qty;
-      return { productId: p._id, quantity: qty, priceAtPurchase: p.price };
+      return { productId: p._id, title: p.title, quantity: qty, priceAtPurchase: p.price };
     });
 
     const order = await Order.create({
@@ -28,9 +32,25 @@ export const createOrder = async (req, res) => {
   }
 };
 
+
+
 export const getOrders = async (req, res) => {
-  const role = req.currentUser.role;
-  const filter = role === "admin" ? {} : { userUid: req.currentUser.uid };
-  const orders = await Order.find(filter).sort({ createdAt: -1 });
-  res.json(orders);
+  try {
+    // 🔐 Ensure user is authenticated
+    if (!req.currentUser) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+
+    const { role, uid } = req.currentUser;
+
+    // 👑 Admin sees all orders, user sees only their own
+    const filter = role === "admin" ? {} : { userUid: uid };
+
+    const orders = await Order.find(filter).sort({ createdAt: -1 });
+
+    res.status(200).json(orders);
+  } catch (error) {
+    console.error("getOrders error:", error);
+    res.status(500).json({ message: error.message });
+  }
 };

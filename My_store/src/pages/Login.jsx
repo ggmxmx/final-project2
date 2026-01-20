@@ -59,19 +59,6 @@ const Login = () => {
         </button>
       </form>
 
-      <button
-        onClick={handleGoogleLogin}
-        style={{
-          background: "#4285F4",
-          color: "#fff",
-          border: "none",
-          padding: "0.5rem 1rem",
-          width: "100%",
-          borderRadius: "4px",
-        }}
-      >
-        Sign in with Google
-      </button>
 
       <p style={{ marginTop: "1rem" }}>
         Don’t have an account? <Link to="/signup">Sign up</Link>

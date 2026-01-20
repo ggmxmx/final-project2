@@ -220,27 +220,6 @@ const Signup = () => {
         </button>
       </form>
 
-      <div style={{ textAlign: "center", margin: "1rem 0", color: "#666" }}>
-        — or —
-      </div>
-
-      <button
-        onClick={handleGoogleSignup}
-        disabled={loading}
-        style={{
-          backgroundColor: loading ? "#888" : "#4285F4",
-          color: "#fff",
-          border: "none",
-          padding: "0.75rem",
-          width: "100%",
-          borderRadius: "4px",
-          cursor: loading ? "not-allowed" : "pointer",
-          fontWeight: "bold",
-        }}
-      >
-        {loading ? "Processing..." : "Continue with Google"}
-      </button>
-
       <p style={{ textAlign: "center", marginTop: "1rem" }}>
         Already have an account? <Link to="/login">Login</Link>
       </p>
